@@ -1,0 +1,62 @@
+name: Set up Asterune
+description: Installs the asterune CLI (and export templates) from a channel's signed manifest, cached by version.
+author: Asterune Labs
+branding:
+  icon: star
+  color: purple
+
+inputs:
+  version:
+    description: >
+      stable, beta or nightly (the channel's newest), a release line (26.1: its
+      newest stable build) or one build (26.1.3, 26.2.0-beta.2).
+    default: stable
+  templates:
+    description: >
+      Export targets whose player and server templates to install, for
+      `asterune export` (linux-x86_64 windows-x86_64 macos-aarch64 macos-x86_64).
+    default: ""
+  public-key:
+    description: The minisign key the manifests are signed with. The action's own updates.pub by default.
+    default: ""
+  update-url:
+    description: The update service to read (a fork's). updates.asterune.com, then its GitHub Pages mirror, by default.
+    default: ""
+
+outputs:
+  version:
+    description: The version installed.
+    value: ${{ steps.resolve.outputs.version }}
+  channel:
+    description: Its channel.
+    value: ${{ steps.resolve.outputs.channel }}
+  path:
+    description: The asterune binary.
+    value: ${{ steps.install.outputs.path }}
+  cache-hit:
+    description: Whether it came from the cache.
+    value: ${{ steps.cache.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    - id: resolve
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_TEMPLATES: ${{ inputs.templates }}
+        INPUT_PUBLIC_KEY: ${{ inputs.public-key }}
+        INPUT_UPDATE_URL: ${{ inputs.update-url }}
+      run: node "$GITHUB_ACTION_PATH/src/main.mjs" resolve
+    - id: cache
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.tool_cache }}/asterune/${{ steps.resolve.outputs.key }}
+        key: ${{ steps.resolve.outputs.key }}
+    - id: install
+      shell: bash
+      env:
+        INPUT_DIR: ${{ runner.tool_cache }}/asterune/${{ steps.resolve.outputs.key }}
+        INPUT_PLAN: ${{ steps.resolve.outputs.plan }}
+        INPUT_RESTORED: ${{ steps.cache.outputs.cache-hit }}
+      run: node "$GITHUB_ACTION_PATH/src/main.mjs" install

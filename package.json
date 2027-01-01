@@ -1,0 +1,13 @@
+{
+  "name": "setup-asterune",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "GitHub Action: installs the asterune CLI and export templates from Asterune's signed channel manifests.",
+  "scripts": {
+    "test": "node --test test/action.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
